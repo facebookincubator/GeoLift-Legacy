@@ -13,11 +13,11 @@
   title: 'GeoLift',
   tagline: 'The Open Source solution from Meta Open Source to calculate Lift at a geo-level. GeoLift is not a Meta product. For research purposes only.',
   url: 'https://facebookincubator.github.io/',
-  baseUrl: '/GeoLift/',
+  baseUrl: '/GeoLift-Legacy/',
   onBrokenLinks: 'throw',
   onBrokenMarkdownLinks: 'warn',
   organizationName: 'facebookincubator', // Usually your GitHub org/user name.
-  projectName: 'GeoLift', // Usually your repo name.
+  projectName: 'GeoLift-Legacy', // Usually your repo name.
 
   presets: [
     [
@@ -33,7 +33,7 @@
           showReadingTime: true,
           // Please change this to your repo.
           editUrl:
-            'https://github.com/facebookincubator/GeoLift/',
+            'https://github.com/facebookincubator/GeoLift-Legacy/',
             blogSidebarTitle: 'All posts',
             blogSidebarCount: 'ALL',
             blogTitle: 'GeoLift Blog',
@@ -62,7 +62,7 @@
           {to: 'blog', label: 'Blog', position: 'left'},
           // Please keep GitHub link to the right for consistency.
           {
-            href: 'https://github.com/facebookincubator/GeoLift/',
+            href: 'https://github.com/facebookincubator/GeoLift-Legacy/',
             label: 'GitHub',
             position: 'right',
           },
@@ -98,7 +98,7 @@
               },
               {
                 label: 'GitHub',
-                href: 'https://github.com/facebookincubator/GeoLift/',
+                href: 'https://github.com/facebookincubator/GeoLift-Legacy/',
               },
             ],
           },
