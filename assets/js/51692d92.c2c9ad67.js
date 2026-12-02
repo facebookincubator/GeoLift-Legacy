@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkwebsite=globalThis.webpackChunkwebsite||[]).push([[8453],{2173(a){a.exports=JSON.parse('{"allTagsPath":"/GeoLift-Legacy/blog/tags","slug":"/GeoLift-Legacy/blog/tags/lookback-window","name":"lookback_window","count":1,"permalink":"/GeoLift-Legacy/blog/tags/lookback-window"}')}}]);

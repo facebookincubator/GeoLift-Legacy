@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkwebsite=globalThis.webpackChunkwebsite||[]).push([[7529],{9133(a){a.exports=JSON.parse('{"allTagsPath":"/GeoLift-Legacy/blog/tags","slug":"/GeoLift-Legacy/blog/tags/optimization","name":"Optimization","count":1,"permalink":"/GeoLift-Legacy/blog/tags/optimization"}')}}]);

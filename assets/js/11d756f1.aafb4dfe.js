@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkwebsite=globalThis.webpackChunkwebsite||[]).push([[5380],{1609(t){t.exports=JSON.parse('{"allTagsPath":"/GeoLift-Legacy/blog/tags","slug":"/GeoLift-Legacy/blog/tags/continuous-lift","name":"continuous lift","count":1,"permalink":"/GeoLift-Legacy/blog/tags/continuous-lift"}')}}]);

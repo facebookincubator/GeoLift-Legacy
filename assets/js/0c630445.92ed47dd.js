@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkwebsite=globalThis.webpackChunkwebsite||[]).push([[9512],{9866(e){e.exports=JSON.parse('{"allTagsPath":"/GeoLift-Legacy/blog/tags","slug":"/GeoLift-Legacy/blog/tags/geo-measurement","name":"Geo Measurement","count":8,"permalink":"/GeoLift-Legacy/blog/tags/geo-measurement"}')}}]);

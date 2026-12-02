@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkwebsite=globalThis.webpackChunkwebsite||[]).push([[8985],{4749(a){a.exports=JSON.parse('{"allTagsPath":"/GeoLift-Legacy/blog/tags","slug":"/GeoLift-Legacy/blog/tags/ascm","name":"ASCM","count":1,"permalink":"/GeoLift-Legacy/blog/tags/ascm"}')}}]);

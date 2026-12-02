@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkwebsite=globalThis.webpackChunkwebsite||[]).push([[4584],{7556(e){e.exports=JSON.parse('{"allTagsPath":"/GeoLift-Legacy/blog/tags","slug":"/GeoLift-Legacy/blog/tags/cross-channel","name":"CrossChannel","count":1,"permalink":"/GeoLift-Legacy/blog/tags/cross-channel"}')}}]);

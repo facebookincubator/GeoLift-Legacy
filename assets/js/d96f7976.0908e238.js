@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkwebsite=globalThis.webpackChunkwebsite||[]).push([[1033],{248(e){e.exports=JSON.parse('{"permalink":"/GeoLift-Legacy/blog","page":1,"postsPerPage":10,"totalPages":1,"totalCount":9,"previousPage":null,"nextPage":null,"blogDescription":"A blog for all things GeoLift!","blogTitle":"GeoLift Blog"}')}}]);

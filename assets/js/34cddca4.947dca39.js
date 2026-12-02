@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkwebsite=globalThis.webpackChunkwebsite||[]).push([[879],{6179(e){e.exports=JSON.parse('{"allTagsPath":"/GeoLift-Legacy/blog/tags","slug":"/GeoLift-Legacy/blog/tags/facebook","name":"facebook","count":1,"permalink":"/GeoLift-Legacy/blog/tags/facebook"}')}}]);

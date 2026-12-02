@@ -1,0 +1,1 @@
+"use strict";(globalThis.webpackChunkwebsite=globalThis.webpackChunkwebsite||[]).push([[15],{5307(a){a.exports=JSON.parse('{"allTagsPath":"/GeoLift-Legacy/blog/tags","slug":"/GeoLift-Legacy/blog/tags/power-analysis","name":"Power Analysis","count":2,"permalink":"/GeoLift-Legacy/blog/tags/power-analysis"}')}}]);
