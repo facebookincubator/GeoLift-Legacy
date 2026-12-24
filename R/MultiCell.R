@@ -77,13 +77,13 @@
 #' @param side_of_test A string indicating whether confidence will be determined
 #' using a one sided or a two sided test.
 #' \itemize{
-#'          \item{"two_sided":}{ The test statistic is the sum of all treatment effects, i.e. sum(abs(x)). Defualt.}
+#'          \item{"two_sided":}{ The test statistic is the sum of all treatment effects, i.e. abs(sum(x)). Defualt.}
 #'          \item{"one_sided":}{ One-sided test against positive or negaative effects i.e.
 #'          If the effect being applied is negative, then defaults to -sum(x). H0: ES >= 0; HA: ES < 0.
 #'          If the effect being applied is positive, then defaults to sum(x). H0: ES <= 0; HA: ES > 0.}
 #'          }
 #' @param conformal_type Type of conformal inference used. Can be either "iid" for Independent and identically
-#' distributed or "block" for moving block permutations. Set to "iid" by default.
+#' distributed or "block" for moving block permutations. Set to "block" by default.
 #' @param ns Number of resamples for "iid" permutations if `conformal_type = "iid`. Set to 1000 by default.
 #'
 #' @return A 'MultiCellMarketSelection' object of four objects:
@@ -119,7 +119,7 @@ MultiCellMarketSelection <- function(data,
                                      parallel = TRUE,
                                      parallel_setup = "sequential",
                                      side_of_test = "two_sided",
-                                     conformal_type = "iid",
+                                     conformal_type = "block",
                                      ns = 1000) {
   # Rename variables
   data <- data %>% dplyr::rename(Y = paste(Y_id), location = paste(location_id), time = paste(time_id))
@@ -334,13 +334,13 @@ print.MultiCellMarketSelection <- function(x, ...) {
 #' using a one sided or a two sided test. If set to NULL (default), the `side_of_test`
 #' will be populated by the value specified in `MultiCellMarketSelection`.
 #' \itemize{
-#'          \item{"two_sided":}{ The test statistic is the sum of all treatment effects, i.e. sum(abs(x)). Defualt.}
+#'          \item{"two_sided":}{ The test statistic is the sum of all treatment effects, i.e. abs(sum(x)). Defualt.}
 #'          \item{"one_sided":}{ One-sided test against positive or negaative effects i.e.
 #'          If the effect being applied is negative, then defaults to -sum(x). H0: ES >= 0; HA: ES < 0.
 #'          If the effect being applied is positive, then defaults to sum(x). H0: ES <= 0; HA: ES > 0.}
 #'          }
 #' @param conformal_type Type of conformal inference used. Can be either "iid" for Independent and identically
-#' distributed or "block" for moving block permutations. Set to "iid" by default.
+#' distributed or "block" for moving block permutations. Set to "block" by default.
 #' @param ns Number of resamples for "iid" permutations if `conformal_type = "iid`. Set to 1000 by default.
 #'
 #' @return A 'MultiCellPower' object with three objects:
@@ -357,7 +357,7 @@ MultiCellPower <- function(x,
                            effect_size = seq(-0.25, 0.25, 0.05),
                            lookback_window = NULL,
                            side_of_test = NULL,
-                           conformal_type = "iid",
+                           conformal_type = "block",
                            ns = 1000) {
   if (!inherits(x, "MultiCellMarketSelection")) {
     stop("object must be class MultiCellMarketSelection")
@@ -507,7 +507,7 @@ print.MultiCellPower <- function(x, ...) {
 #'          }
 #' @param stat_test A string indicating the test statistic.
 #' \itemize{
-#'          \item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. sum(abs(x)). Default.}
+#'          \item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. abs(sum(x)). Default.}
 #'          \item{"Negative":}{ One-sided test against positive effects i.e. -sum(x).
 #'          Recommended for Negative Lift tests.}
 #'          \item{"Positive":}{ One-sided test against negative effects i.e. sum(x).
@@ -768,14 +768,14 @@ print.MultiCellWinner <- function(x, ...) {
 #' test for Conformal Inference. Set to 250 by default.
 #' @param stat_test A string indicating the test statistic.
 #' \itemize{
-#'          \item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. sum(abs(x)). Default.}
+#'          \item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. abs(sum(x)). Default.}
 #'          \item{"Negative":}{ One-sided test against positive effects i.e. -sum(x).
 #'          Recommended for Negative Lift tests.}
 #'          \item{"Positive":}{ One-sided test against negative effects i.e. sum(x).
 #'          Recommended for Positive Lift tests.}
 #' }
 #' @param conformal_type Type of conformal inference used. Can be either "iid" for Independent and identically
-#' distributed or "block" for moving block permutations. Set to "iid" by default.
+#' distributed or "block" for moving block permutations. Set to "block" by default.
 #' @param ns Number of resamples for "iid" permutations if `conformal_type = "iid`. Set to 1000 by default.
 #' @param winner_declaration Logic flag indicating whether to compute a winner cell analysis.
 #' If set to TRUE (default), both pairwise and total statistical significance tests will be
@@ -812,7 +812,7 @@ GeoLiftMultiCell <- function(Y_id = "Y",
                              method = "conformal",
                              grid_size = 250,
                              stat_test = "Total",
-                             conformal_type = "iid",
+                             conformal_type = "block",
                              ns = 1000,
                              winner_declaration = TRUE,
                              geolift_type = "standard") {

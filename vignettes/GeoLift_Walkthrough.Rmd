@@ -163,7 +163,7 @@ The key parameters needed to run this function are:
 * `parallel_setup`: A string indicating parallel workers set-up. Set to `parallel_setup = "sequential"` by default but can also be defined as ``parallel_setup = "parallel"``.
 
 * `side_of_test`: A string indicating whether confidence will be determined using a one sided or a two sided test. These are the following valid values for this parameter:
-  + `side_of_test = "two_sided"`: The test statistic is the sum of all treatment effects, i.e. sum(abs(x)). Defualt.
+  + `side_of_test = "two_sided"`: The test statistic is the sum of all treatment effects, i.e. abs(sum(x)). Defualt.
   + `side_of_test = "one_sided"`: One-sided test against positive or negative effects i.e. If the effect being applied is negative, then defaults to -sum(x). If the effect being applied is positive, then defaults to sum(x).
 
 Continuing with the example and in order to explore the function's capabilities let's assume we have two restrictions: Chicago must be part of the test markets and we have up to \$100,000 to run the test. We can include these constraints into `GeoLiftMarketSelection()` with the `include_markets` and `budget` parameters and proceed with the market selection. Moreover, after observing that the historical KPI values in `GeoPlot()` have been stable across time we will proceed with a model with Fixed Effects. Finally, given a CPIC = \$7.50 obtained from a previous Lift test, a range between two to five test markets, and a duration between 10 and 15 days we obtain:

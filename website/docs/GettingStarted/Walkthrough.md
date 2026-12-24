@@ -278,7 +278,7 @@ The key parameters needed to run this function are:
     following valid values for this parameter:
 
     -   `side_of_test = "two_sided"`: The test statistic is the sum of
-        all treatment effects, i.e. sum(abs(x)). Defualt.
+        all treatment effects, i.e. abs(sum(x)). Defualt.
     -   `side_of_test = "one_sided"`: One-sided test against positive or
         negative effects i.e. If the effect being applied is negative,
         then defaults to -sum(x). If the effect being applied is
