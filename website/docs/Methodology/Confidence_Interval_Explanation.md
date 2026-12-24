@@ -47,7 +47,6 @@ GeoTest <- GeoLift(
   treatment_end_time = post_period_ends,
   ConfidenceIntervals = TRUE
 )
-#> Conformal method of Confidence Interval calculation unsuccessful. Changing Confidence Interval calculation method to jackknife+.
 GeoTest
 #> 
 #> GeoLift Output
@@ -59,17 +58,17 @@ GeoTest
 #> #####     Test Statistics    #####
 #> ##################################
 #> 
-#> Percent Lift: 5.4%
+#> Percent Lift: 9.6%
 #> 
-#> Incremental Y: 4667
+#> Incremental Y: 8298
 #> 
-#> 90% Confidence Interval: (-2450.734, 11349.93)
+#> 90% Confidence Interval: (2860.072, 11906.259)
 #> 
-#> Average Estimated Treatment Effect (ATT): 155.556
+#> Average Estimated Treatment Effect (ATT): 276.589
 #> 
 #> The results are significant at a 95% level. (TWO-SIDED LIFT TEST)
 #> 
-#> There is a 1.2% chance of observing an effect this large or larger assuming treatment effect is zero.
+#> There is a 0.95% chance of observing an effect this large or larger assuming treatment effect is zero.
 ```
 
 We can also visualize the ATT per day using the plot function
@@ -326,10 +325,10 @@ p_value <- mean(costs[day_of_interest] <= costs)
 
 # Observe that the result is exactly what was in the output of GeoLift
 print(p_value)
-#> [1] 0.2857143
+#> [1] 0.07692308
 print(GeoTest$summary$att[day_of_interest, ])
-#>    Time Estimate lower_bound upper_bound     p_val
-#> 91   91 108.8099   -82.98491    300.6048 0.2857143
+#>    Time Estimate lower_bound upper_bound      p_val
+#> 91   91   209.81    28.38858    391.2315 0.07692308
 ```
 
 As you can see, the p-value we obtain matches perfectly with what
@@ -372,7 +371,7 @@ get_p_value = function(h0){
   
 }
 
-# As we got for day 91 an estimated ATT of 108.810 let's try  a wide range of values from there.
+# As we got for day 91 an estimated ATT of 209.810 let's try  a wide range of values from there.
 # Let's try a wide range of values based on the expected ATT for the DoI. We are going to use 6 standard deviations which would be more than enough if the distribution were normal
 # We use the same parameters as the default of GeoLift for comparability
 grid_size = 250
@@ -388,14 +387,14 @@ alpha = (1 - 0.9)
 lower_bound <- min(grid[p_values >= alpha])
 upper_bound <- max(grid[p_values >= alpha])
 print(lower_bound)
-#> [1] -75.93094
+#> [1] 20.31793
 print(upper_bound)
-#> [1] 293.5508
+#> [1] 399.3021
 
 # which again, will be similar to what GeoLift stated:
 print(GeoTest$summary$att[day_of_interest, ])
-#>    Time Estimate lower_bound upper_bound     p_val
-#> 91   91 108.8099   -82.98491    300.6048 0.2857143
+#>    Time Estimate lower_bound upper_bound      p_val
+#> 91   91   209.81    28.38858    391.2315 0.07692308
 ```
 
 As you can see the values we got are almost exactly the ones provided by
@@ -514,29 +513,37 @@ post_treament_upper_bound <- obs_values - apply(lower_bound, 2, function(x) quan
 post_treament_lower_bound <- obs_values - apply(upper_bound, 2, function(x) quantile(x, 1 - alpha/2))
 
 print(post_treament_upper_bound)
-#>         91         92         93         94         95         96         97 
-#> 331.336571 155.656817 125.461659   4.687216 286.346779 216.483095 567.128420 
-#>         98         99        100        101        102        103        104 
-#> 630.101980 471.727499 479.616984 588.369348 636.523734 505.765583 443.125831 
-#>        105            
-#> 235.131135 378.330998
+#>       91       92       93       94       95       96       97       98 
+#> 432.3366 250.6568 233.4615 152.6871 409.8466 308.4832 670.6284 739.1019 
+#>       99      100      101      102      103      104      105          
+#> 588.7273 622.1170 773.8690 780.0237 630.2656 558.6255 342.1308 499.3642
 print(post_treament_lower_bound)
 #>         91         92         93         94         95         96         97 
-#> -126.25015 -301.95956 -329.52402 -452.65056 -171.83181 -238.57023  113.75990 
+#>  -25.25016 -206.95960 -221.52413 -304.65073  -48.33185 -146.57028  217.25979 
 #>         98         99        100        101        102        103        104 
-#>  177.19184   16.16962   16.43517  120.48222  175.10239   48.46091  -11.15596 
+#>  286.19168  133.16926  158.93501  305.98192  318.60218  172.96086  104.34384 
 #>        105            
-#> -220.89674  -81.69113
+#> -113.89695   39.34206
 ```
 
 The last value on the vectors ‘post_treament_upper_bound’ and
 ‘post_treament_lower_bound’ refer to the upper and lower bound of the
 ATT for the whole Post-Treatment Period. If we multiply them by the
 number of locations (2) and the number of days in the Post-Treatment
-Period, we obtain the interval provided by GeoLift:
+Period, we obtain the interval provided by GeoLift when we ask for the
+Jackknife+ method with `method = "jackknife+"`:
 
 ``` r
-GeoTest
+GeoTestJackknife <- GeoLift(
+  Y_id = "Y",
+  data = GeoTestData_Test,
+  locations = c("chicago", "portland"),
+  treatment_start_time = post_period_start,
+  treatment_end_time = post_period_ends,
+  ConfidenceIntervals = TRUE,
+  method = "jackknife+"
+)
+GeoTestJackknife
 #> 
 #> GeoLift Output
 #> 
@@ -547,23 +554,23 @@ GeoTest
 #> #####     Test Statistics    #####
 #> ##################################
 #> 
-#> Percent Lift: 5.4%
+#> Percent Lift: 9.6%
 #> 
-#> Incremental Y: 4667
+#> Incremental Y: 8298
 #> 
-#> 90% Confidence Interval: (-2450.734, 11349.93)
+#> 90% Confidence Interval: (1180.262, 14980.927)
 #> 
-#> Average Estimated Treatment Effect (ATT): 155.556
+#> Average Estimated Treatment Effect (ATT): 276.589
 #> 
 #> The results are significant at a 95% level. (TWO-SIDED LIFT TEST)
 #> 
-#> There is a 1.2% chance of observing an effect this large or larger assuming treatment effect is zero.
+#> There is a 0.95% chance of observing an effect this large or larger assuming treatment effect is zero.
 print(tail(post_treament_upper_bound, 1) * length(treated_locations) * (post_period_ends - post_period_start + 1))
 #>          
-#> 11349.93
+#> 14980.93
 print(tail(post_treament_lower_bound, 1) * length(treated_locations) * (post_period_ends - post_period_start + 1))
-#>           
-#> -2450.734
+#>          
+#> 1180.262
 ```
 
 Thus Jackknife+ method provides an estimate of the Confidence Interval

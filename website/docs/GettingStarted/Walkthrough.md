@@ -326,26 +326,26 @@ duration between 10 and 15 days we obtain:
     ##
     ## Deterministic setup with 5 locations in treatment.
     ##   ID                                           location duration EffectSize
-    ## 1  1             chicago, cincinnati, houston, portland       15       0.05
-    ## 2  2                                  chicago, portland       15       0.10
-    ## 3  3             chicago, cincinnati, houston, portland       10       0.10
-    ## 4  4                                  chicago, portland       10       0.10
-    ## 5  5                         chicago, houston, portland       10       0.10
-    ## 6  6 chicago, cincinnati, houston, nashville, san diego       15       0.05
+    ## 1  1            atlanta, chicago, las vegas, saint paul       15       0.05
+    ## 2  2                                  chicago, portland       15       0.05
+    ## 3  3             chicago, cincinnati, houston, portland       15       0.05
+    ## 4  4                  chicago, houston, nashville, reno       15       0.05
+    ## 5  5       atlanta, chicago, cleveland, las vegas, reno       10       0.05
+    ## 6  6 atlanta, chicago, cleveland, las vegas, saint paul       10       0.05
     ##   Power AvgScaledL2Imbalance Investment   AvgATT Average_MDE ProportionTotal_Y
-    ## 1     1            0.1971864   74118.38 159.3627  0.04829913        0.07576405
-    ## 2     1            0.1738778   64563.75 290.0071  0.10117316        0.03306537
-    ## 3     1            0.1966996   99027.75 316.6204  0.09552879        0.07576405
-    ## 4     1            0.1682310   43646.25 300.9401  0.10378013        0.03306537
-    ## 5     1            0.2305628   75389.25 350.3142  0.10502968        0.05797087
-    ## 6     1            0.2699167   95755.50 146.7975  0.04282215        0.09801138
+    ## 1     1            0.5558341   85305.00 189.2567  0.04991417        0.08767192
+    ## 2     1            0.1738778   32281.88 146.5321  0.05111983        0.03306537
+    ## 3     1            0.1971864   74118.38 159.3627  0.04829912        0.07576405
+    ## 4     1            0.3321341   75556.12 174.0647  0.05193036        0.07816073
+    ## 5     1            0.4536741   69300.00 195.0788  0.05292824        0.10714670
+    ## 6     1            0.6273970   70187.62 176.4054  0.04699004        0.10736581
     ##   abs_lift_in_zero   Holdout rank correlation
-    ## 1            0.002 0.9242359    1   0.9144814
-    ## 2            0.001 0.9669346    1   0.9321104
-    ## 3            0.004 0.9242359    3   0.9144814
-    ## 4            0.004 0.9669346    3   0.9321104
-    ## 5            0.005 0.9420291    5   0.9139549
-    ## 6            0.007 0.9019886    6   0.8992280
+    ## 1            0.000 0.9123281    1   0.9775394
+    ## 2            0.001 0.9669346    2   0.9321104
+    ## 3            0.002 0.9242359    3   0.9144814
+    ## 4            0.002 0.9218393    3   0.9146693
+    ## 5            0.003 0.8928533    5   0.9788758
+    ## 6            0.003 0.8926342    5   0.9856002
 ```
 
 The results of the power analysis and market selection provide us with
@@ -410,17 +410,19 @@ metrics are:
     you select the best combination of test markets. The ranking
     variable allows for ties.
 
-The results in `MarketSelection` show that the test markets with the
-best ranks are: `(chicago, cincinnati, houston, portland)` and
-`(chicago, portland)`, both tied at rank 2. We can `plot()` both of
-these results to inspect them further. This plot will show how the
-results of the `GeoLift()` model would look like with the latest
-possible test period as well as the test’s power curve across all
-simulations.
+The top row of `MarketSelection`, `(atlanta, chicago, las vegas, saint
+paul)`, detects a 5% effect but has a much worse pre-test fit (a Scaled L2
+Imbalance of 0.56) than the next two 15-day selections, `(chicago,
+portland)` at rank 2 and `(chicago, cincinnati, houston, portland)` tied
+at rank 3, which have Scaled L2 Imbalances of 0.17 and 0.20. Because of
+that closer fit, we will `plot()` these two to inspect them further.
+This plot will show how the results of the `GeoLift()` model would look
+like with the latest possible test period as well as the test’s power
+curve across a single simulation.
 
 ``` r
     # Plot for chicago, cincinnati, houston, portland for a 15 day test
-    plot(MarketSelections, market_ID = 1, print_summary = FALSE)
+    plot(MarketSelections, market_ID = 3, print_summary = FALSE)
 ```
 ![GeoPlot](/img/GeoLiftMarketSelection_Plots-1.png)
 
@@ -480,7 +482,7 @@ this market selection.
 ``` r
     ## ##################################
     ## #####   GeoLift Simulation   #####
-    ## ####  Simulating: 10% Lift  ####
+    ## ####  Simulating: 5% Lift  ####
     ## ##################################
     ##
     ## GeoLift Results Summary
@@ -488,10 +490,10 @@ this market selection.
     ## #####     Test Statistics    #####
     ## ##################################
     ##
-    ## * Average ATT: 290.007
-    ## * Percent Lift: 10.1%
-    ## * Incremental Y: 8700
-    ## * P-value: 0
+    ## * Average ATT: 146.532
+    ## * Percent Lift: 5.1%
+    ## * Incremental Y: 4396
+    ## * P-value: 0.03
     ##
     ## ##################################
     ## #####   Balance Statistics   #####
@@ -565,6 +567,14 @@ might be useful.
 ### Test Data
 
 Data for the campaign results can be accessed at `GeoLift_Test`.
+
+> **Note:** Since v2.7.6, the simulated campaign in `GeoLift_Test` has
+> a larger effect than in earlier versions: the sales of Chicago and
+> Portland during the campaign (time-stamps 91 to 105) were raised by
+> 4%. The lift in this example is now 9.6%, where earlier versions of
+> this walkthrough showed 5.4%. v2.7.6 also corrected the two-sided
+> test, and under the corrected test the 5.4% lift of the earlier data
+> is not statistically significant (p-value of 0.11).
 
 ``` r
 data(GeoLift_Test)
@@ -652,22 +662,22 @@ parameters respectively.
     #> #####     Test Statistics    #####
     #> ##################################
     #>
-    #> Percent Lift: 5.4%
+    #> Percent Lift: 9.6%
     #>
-    #> Incremental Y: 4667
+    #> Incremental Y: 8298
     #>
-    #> Average Estimated Treatment Effect (ATT): 155.556
+    #> Average Estimated Treatment Effect (ATT): 276.589
     #>
-    #> The results are significant at a 95% level. (TOTAL)
+    #> The results are significant at a 95% level. (TWO-SIDED LIFT TEST)
     #>
-    #> There is a 0.6% chance of observing an effect this large or larger assuming treatment effect is zero.
+    #> There is a 0.95% chance of observing an effect this large or larger assuming treatment effect is zero.
 ```
 
-The results show that the campaigns led to a 5.4% lift in units sold
-corresponding to 4667 incremental units for this 15-day test. Moreover,
-the Average Estimated Treatment Effect is of 155.556 units every day of
+The results show that the campaigns led to a 9.6% lift in units sold
+corresponding to 8298 incremental units for this 15-day test. Moreover,
+the Average Estimated Treatment Effect is of 276.589 units every day of
 the test. Most importantly, we observe that these results are
-statistically significant at a 95% level. In fact, there’s only a 0.6%
+statistically significant at a 95% level. In fact, there’s only a 0.95%
 chance of observing an effect of this magnitude or larger if the actual
 treatment effect was zero. In other words, it is extremely unlikely that
 these results are just due to chance. To dig deeper into the results, we
@@ -683,9 +693,9 @@ can run the `summary()` of our `GeoLift` object.
     #> #####     Test Statistics    #####
     #> ##################################
     #>
-    #> * Average ATT: 155.556
-    #> * Percent Lift: 5.4%
-    #> * Incremental Y: 4667
+    #> * Average ATT: 276.589
+    #> * Percent Lift: 9.6%
+    #> * Incremental Y: 8298
     #> * P-value: 0.01
     #>
     #> ##################################
@@ -834,15 +844,15 @@ decide which is the best approach by setting the model parameter to
     #> #####     Test Statistics    #####
     #> ##################################
     #>
-    #> Percent Lift: 5.5%
+    #> Percent Lift: 9.7%
     #>
-    #> Incremental Y: 4704
+    #> Incremental Y: 8335
     #>
-    #> Average Estimated Treatment Effect (ATT): 156.805
+    #> Average Estimated Treatment Effect (ATT): 277.838
     #>
-    #> The results are significant at a 95% level. (TOTAL)
+    #> The results are significant at a 95% level. (TWO-SIDED LIFT TEST)
     #>
-    #> There is a 1.4% chance of observing an effect this large or larger assuming treatment effect is zero.
+    #> There is a 0.95% chance of observing an effect this large or larger assuming treatment effect is zero.
 ```
 ``` r
     summary(GeoTestBest)
@@ -854,9 +864,9 @@ decide which is the best approach by setting the model parameter to
     #> #####     Test Statistics    #####
     #> ##################################
     #>
-    #> * Average ATT: 156.805
-    #> * Percent Lift: 5.5%
-    #> * Incremental Y: 4704
+    #> * Average ATT: 277.838
+    #> * Percent Lift: 9.7%
+    #> * Incremental Y: 8335
     #> * P-value: 0.01
     #>
     #> ##################################
