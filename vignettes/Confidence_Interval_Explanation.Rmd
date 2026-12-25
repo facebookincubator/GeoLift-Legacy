@@ -263,7 +263,7 @@ get_p_value = function(h0){
   
 }
 
-# As we got for day 91 an estimated ATT of 108.810 let's try  a wide range of values from there.
+# As we got for day 91 an estimated ATT of 209.810 let's try  a wide range of values from there.
 # Let's try a wide range of values based on the expected ATT for the DoI. We are going to use 6 standard deviations which would be more than enough if the distribution were normal
 # We use the same parameters as the default of GeoLift for comparability
 grid_size = 250
@@ -390,9 +390,18 @@ print(post_treament_lower_bound)
 ```
 
 
-The last value on the vectors 'post_treament_upper_bound' and 'post_treament_lower_bound' refer to the upper and lower bound of the ATT for the whole Post-Treatment Period. If we multiply them by the number of locations (2) and the number of days in the Post-Treatment Period, we obtain the interval provided by GeoLift:
+The last value on the vectors 'post_treament_upper_bound' and 'post_treament_lower_bound' refer to the upper and lower bound of the ATT for the whole Post-Treatment Period. If we multiply them by the number of locations (2) and the number of days in the Post-Treatment Period, we obtain the interval provided by GeoLift when we ask for the Jackknife+ method with `method = "jackknife+"`:
 ```{r Total impact interval}
-GeoTest
+GeoTestJackknife <- GeoLift(
+  Y_id = "Y",
+  data = GeoTestData_Test,
+  locations = c("chicago", "portland"),
+  treatment_start_time = post_period_start,
+  treatment_end_time = post_period_ends,
+  ConfidenceIntervals = TRUE,
+  method = "jackknife+"
+)
+GeoTestJackknife
 print(tail(post_treament_upper_bound, 1) * length(treated_locations) * (post_period_ends - post_period_start + 1))
 print(tail(post_treament_lower_bound, 1) * length(treated_locations) * (post_period_ends - post_period_start + 1))
 ```

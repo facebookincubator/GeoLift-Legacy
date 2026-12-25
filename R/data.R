@@ -24,6 +24,8 @@
 #' pre-intervention days followed by a 15-day campaign on the cities of chicago
 #' and portland. This dataset provides information to run a GeoLift test for the
 #' two markets that received an intervention.
+#' Since v2.7.6 the conversions of chicago and portland during the campaign are 4%
+#' higher than in earlier versions, so the simulated lift is larger.
 #'
 #' @format A data frame with historical information to run a GeoLift analysis:
 #' \describe{

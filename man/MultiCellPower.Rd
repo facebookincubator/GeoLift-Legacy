@@ -12,7 +12,7 @@ MultiCellPower(
   effect_size = seq(-0.25, 0.25, 0.05),
   lookback_window = NULL,
   side_of_test = NULL,
-  conformal_type = "iid",
+  conformal_type = "block",
   ns = 1000
 )
 
@@ -48,14 +48,14 @@ will only execute the most recent test based on the data.}
 using a one sided or a two sided test. If set to NULL (default), the \code{side_of_test}
 will be populated by the value specified in \code{MultiCellMarketSelection}.
 \itemize{
-\item{"two_sided":}{ The test statistic is the sum of all treatment effects, i.e. sum(abs(x)). Defualt.}
+\item{"two_sided":}{ The test statistic is the sum of all treatment effects, i.e. abs(sum(x)). Defualt.}
 \item{"one_sided":}{ One-sided test against positive or negaative effects i.e.
 If the effect being applied is negative, then defaults to -sum(x). H0: ES >= 0; HA: ES < 0.
 If the effect being applied is positive, then defaults to sum(x). H0: ES <= 0; HA: ES > 0.}
 }}
 
 \item{conformal_type}{Type of conformal inference used. Can be either "iid" for Independent and identically
-distributed or "block" for moving block permutations. Set to "iid" by default.}
+distributed or "block" for moving block permutations. Set to "block" by default.}
 
 \item{ns}{Number of resamples for "iid" permutations if \verb{conformal_type = "iid}. Set to 1000 by default.}
 

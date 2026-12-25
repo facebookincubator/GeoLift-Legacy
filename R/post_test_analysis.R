@@ -153,14 +153,14 @@ ASCMExecution <- function(
 #' test for Conformal Inference. Set to 250 by default.
 #' @param stat_test A string indicating the test statistic.
 #' \itemize{
-#'          \item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. sum(abs(x)). Default.}
+#'          \item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. abs(sum(x)). Default.}
 #'          \item{"Negative":}{ One-sided test against positive effects i.e. -sum(x).
 #'          Recommended for Negative Lift tests.}
 #'          \item{"Positive":}{ One-sided test against negative effects i.e. sum(x).
 #'          Recommended for Positive Lift tests.}
 #' }
 #' @param conformal_type Type of conformal inference used. Can be either "iid" for Independent and identically
-#' distributed or "block" for moving block permutations. Set to "iid" by default.
+#' distributed or "block" for moving block permutations. Set to "block" by default.
 #' @param ns Number of resamples for "iid" permutations if `conformal_type = "iid`. Set to 1000 by default.
 #'
 #' @return
@@ -201,7 +201,7 @@ GeoLift <- function(Y_id = "Y",
                     method = "conformal",
                     grid_size = 250,
                     stat_test = "Total",
-                    conformal_type = "iid",
+                    conformal_type = "block",
                     ns = 1000) {
   # Optimizing model based on Scaled L2 Score
   if (model == "best") {
@@ -282,6 +282,12 @@ GeoLift <- function(Y_id = "Y",
   stat_func <- type_of_test(
     side_of_test = side_of_test,
     alternative_hypothesis = alternative_hypothesis
+  )
+
+  caution_short_block_test(
+    periods = ncol(augsyn$data$X) + ncol(augsyn$data$y),
+    alpha = alpha,
+    conformal_type = conformal_type
   )
 
   sum_augsyn <- summary(augsyn,
@@ -464,7 +470,7 @@ cumulative_lift <- function(data,
                             method = "conformal", 
                             grid_size = 250, 
                             stat_test = "Total", 
-                            conformal_type = "iid", 
+                            conformal_type = "block", 
                             ns = 1000 ) {
   max_test_period <- treatment_start_time + 1
   cumulative_list <- list()
@@ -673,7 +679,7 @@ print.summary.GeoLift <- function(x, ...) {
 #' @param grid_size Number of grid points to use when inverting the hypothesis
 #' test for Conformal Inference.
 #' @param conformal_type Type of conformal inference used. Can be either "iid" for Independent and identically
-#' distributed or "block" for moving block permutations. Set to "iid" by default.
+#' distributed or "block" for moving block permutations. Set to "block" by default.
 #' @param ns Number of resamples for "iid" permutations if `conformal_type = "iid`. Set to 1000 by default.
 #'
 #' @return List the Confidence Interval for the specified alpha.
@@ -716,30 +722,51 @@ ConfIntervals <- function(augsynth,
     new_wide_data$X <- cbind(wide_data$X, wide_data$y)
     new_wide_data$y <- matrix(1, nrow = n, ncol = 1)
 
+    # P-value of the null hypothesis that the ATT equals each value
+    null_pvalues <- function(nulls) {
+      sapply(
+        nulls,
+        function(null) {
+          augsynth:::compute_permute_pval(
+            wide_data = new_wide_data,
+            ascm = augsynth,
+            h0 = null,
+            post_length = post_length,
+            type = conformal_type,
+            q = 1,
+            ns = ns,
+            stat_func = stat_func
+          )
+        }
+      )
+    }
+
     # Create grid with zero
     grid <- seq(mean(post_att) - 6 * post_sd, mean(post_att) + 6 * post_sd, length.out = grid_size)
+    grid_step <- grid[2] - grid[1]
     grid <- c(0, grid) # Adding 0 to the grid for null troubleshooting
+    pvalues <- null_pvalues(grid)
+    accepted <- grid[pvalues >= alpha]
 
-    # Calculate p-values for the grid
-    pvalues <- sapply(
-      grid,
-      function(null) {
-        augsynth:::compute_permute_pval(
-          wide_data = new_wide_data,
-          ascm = augsynth,
-          h0 = null,
-          post_length = post_length,
-          type = conformal_type,
-          q = 1,
-          ns = ns,
-          stat_func = stat_func
-        )
-      }
-    )
+    # The grid's step grows with the effect, so a narrow interval can fall between
+    # two of its values. In that case look closely around the least rejected one.
+    if (length(accepted) == 0) {
+      center <- grid[which.max(pvalues)]
+      nulls <- seq(center - grid_step, center + grid_step, length.out = 41)
+      accepted <- nulls[null_pvalues(nulls) >= alpha]
+      grid_step <- grid_step / 20
+    }
+
+    # The interval ends up to one step outside the accepted values: refine both ends
+    if (length(accepted) > 0) {
+      offsets <- grid_step * (1:20) / 20
+      nulls <- c(min(accepted) - offsets, max(accepted) + offsets)
+      accepted <- c(accepted, nulls[null_pvalues(nulls) >= alpha])
+    }
 
     ci <- c(
-      suppressWarnings(min(grid[pvalues >= alpha])),
-      suppressWarnings(max(grid[pvalues >= alpha]))
+      suppressWarnings(min(accepted)),
+      suppressWarnings(max(accepted))
     )
 
     # Change to resampling if no CI is found via conformal
