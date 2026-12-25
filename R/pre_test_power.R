@@ -151,6 +151,18 @@ stochastic_market_selector <- function(treatment_size,
 }
 
 
+# Block permutations give one p-value per period, so none can be below 1 / periods.
+caution_short_block_test <- function(periods, alpha, conformal_type) {
+  if (conformal_type == "block" && 1 / periods >= alpha) {
+    message(paste0(
+      "Caution: Too few periods for a significant result!",
+      "\nWith ", periods, " periods and conformal_type = \"block\", the p-value can't go below ",
+      signif(1 / periods, 2), ", so no effect is significant at alpha = ", alpha, ".",
+      "\nUse more than ", ceiling(round(1 / alpha, 6)), " periods, counting the pre-test and test periods.\n"
+    ))
+  }
+}
+
 #' Decides type of statistical function being applied for Conformal
 #' Inference.
 #'
@@ -1468,6 +1480,7 @@ GeoLiftPower <- function(data,
     message(paste0("Caution: Small pre-treatment period!.
                    \nIt's recommended to have at least 4x pre-treatment periods for each treatment period.\n"))
   }
+  caution_short_block_test(max_time, alpha, conformal_type)
 
   if (lookback_window <= 0) {
     lookback_window <- 1
@@ -1659,6 +1672,7 @@ GeoLiftMarketSelection <- function(data,
     message(paste0("Caution: Small pre-treatment period!.
                    \nIt's recommended to have at least 4x pre-treatment periods for each treatment period.\n"))
   }
+  caution_short_block_test(max_time, alpha, conformal_type)
 
   # Populate N if it's not provided
   if (length(N) == 0) {

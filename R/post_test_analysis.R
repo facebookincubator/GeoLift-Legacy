@@ -284,6 +284,12 @@ GeoLift <- function(Y_id = "Y",
     alternative_hypothesis = alternative_hypothesis
   )
 
+  caution_short_block_test(
+    periods = ncol(augsyn$data$X) + ncol(augsyn$data$y),
+    alpha = alpha,
+    conformal_type = conformal_type
+  )
+
   sum_augsyn <- summary(augsyn,
     alpha = alpha,
     stat_func = stat_func,

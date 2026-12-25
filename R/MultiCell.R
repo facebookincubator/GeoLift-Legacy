@@ -136,6 +136,7 @@ MultiCellMarketSelection <- function(data,
     message(paste0("Caution: Small pre-treatment period!.
                    \nIt's recommended to have at least 4x pre-treatment periods for each treatment period.\n"))
   }
+  caution_short_block_test(max_time, alpha, conformal_type)
 
   # Input parameter checks
 
