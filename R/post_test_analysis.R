@@ -162,6 +162,11 @@ ASCMExecution <- function(
 #' @param conformal_type Type of conformal inference used. Can be either "iid" for Independent and identically
 #' distributed or "block" for moving block permutations. Set to "block" by default.
 #' @param ns Number of resamples for "iid" permutations if `conformal_type = "iid`. Set to 1000 by default.
+#' @param daily_intervals A logic flag indicating whether to also work out the interval and the
+#' p-value of each test period. They take most of the computing time, and only the plots and the
+#' daily table in \code{summary()} use them: the lift, its p-value and its confidence interval
+#' don't. FALSE by default. Plots then work them out when they are drawn, and
+#' \code{DailyIntervals()} adds them to a GeoLift object.
 #'
 #' @return
 #' GeoLift object that contains:
@@ -202,7 +207,8 @@ GeoLift <- function(Y_id = "Y",
                     grid_size = 250,
                     stat_test = "Total",
                     conformal_type = "block",
-                    ns = 1000) {
+                    ns = 1000,
+                    daily_intervals = FALSE) {
   # Optimizing model based on Scaled L2 Score
   if (model == "best") {
     ascm_imbalances <- list()
@@ -290,11 +296,12 @@ GeoLift <- function(Y_id = "Y",
     conformal_type = conformal_type
   )
 
-  sum_augsyn <- summary(augsyn,
+  sum_augsyn <- conformal_summary(augsyn,
     alpha = alpha,
     stat_func = stat_func,
     type = conformal_type,
-    ns = ns
+    ns = ns,
+    daily_intervals = daily_intervals
   )
 
   # Confidence Intervals
@@ -377,12 +384,111 @@ GeoLift <- function(Y_id = "Y",
       location = dimnames(augsyn$weights)[[1]],
       weight = unname(augsyn$weights[, 1])
     ),
-    "stat_test" = stat_test
+    "stat_test" = stat_test,
+    "daily_intervals" = list(
+      done = daily_intervals,
+      alpha = alpha,
+      stat_func = stat_func,
+      type = conformal_type,
+      ns = ns
+    )
   )
 
   class(res) <- c("GeoLift", class(res))
 
   return(res)
+}
+
+
+#' Summary of an augsynth model with or without the interval of each test period
+#'
+#' `summary.augsynth()` refits the model for every value on a grid, once per test period, to get
+#' the interval of each period. Without them, only the p-value of the whole test is left, which
+#' takes a single refit.
+#'
+#' @param augsynth Augsynth object.
+#' @param alpha Significance level.
+#' @param stat_func Function to compute the test statistic.
+#' @param type Type of conformal inference used, "iid" or "block".
+#' @param ns Number of resamples for "iid" permutations.
+#' @param daily_intervals Whether to work out the interval of each test period.
+#'
+#' @return A `summary.augsynth` object. Without the daily intervals, `lower_bound`, `upper_bound`
+#' and `p_val` are NA in `att`. Everything else is the same.
+#'
+#' @noRd
+conformal_summary <- function(augsynth, alpha, stat_func, type, ns, daily_intervals) {
+  if (daily_intervals) {
+    return(summary(augsynth, alpha = alpha, stat_func = stat_func, type = type, ns = ns))
+  }
+
+  # The p-value of no effect in any test period, as in augsynth:::conformal_inf()
+  wide_data <- augsynth$data
+  wide_data$X <- cbind(wide_data$X, wide_data$y)
+  wide_data$y <- matrix(1, nrow = nrow(wide_data$X), ncol = 1)
+  p_val <- augsynth:::compute_permute_pval(
+    wide_data = wide_data,
+    ascm = augsynth,
+    h0 = 0,
+    post_length = ncol(augsynth$data$y),
+    type = type,
+    q = 1,
+    ns = ns,
+    stat_func = stat_func
+  )
+
+  summ <- summary(augsynth, inf_type = "none")
+  summ$att <- data.frame(
+    Time = summ$att$Time,
+    Estimate = summ$att$Estimate,
+    lower_bound = NA_real_,
+    upper_bound = NA_real_,
+    p_val = NA_real_
+  )
+  rownames(summ$att) <- summ$att$Time
+  summ$average_att$p_val <- p_val
+  summ$average_att$lower_bound <- NA_real_
+  summ$average_att$upper_bound <- NA_real_
+  summ$inf_type <- "conformal"
+  summ$alpha <- alpha
+
+  return(summ)
+}
+
+
+#' Work out the interval of each test period
+#'
+#' @description
+#' `r lifecycle::badge("experimental")`
+#'
+#' Adds the conformal interval and the p-value of each test period to a GeoLift object.
+#' `GeoLift()` leaves them out by default, because they take most of the computing time.
+#' The plots call this function when they need the intervals. If you draw more than one plot of the
+#' same test, save the result first: `GeoTest <- DailyIntervals(GeoTest)`.
+#'
+#' @param GeoLift GeoLift object.
+#'
+#' @return
+#' The same GeoLift object, with `lower_bound`, `upper_bound` and `p_val` of each test period in
+#' `summary$att`. If they are there already, nothing changes.
+#'
+#' @export
+DailyIntervals <- function(GeoLift) {
+  settings <- GeoLift$daily_intervals
+  if (is.null(settings) || isTRUE(settings$done)) {
+    return(GeoLift)
+  }
+
+  GeoLift$summary$att <- conformal_summary(GeoLift$results,
+    alpha = settings$alpha,
+    stat_func = settings$stat_func,
+    type = settings$type,
+    ns = settings$ns,
+    daily_intervals = TRUE
+  )$att
+  GeoLift$daily_intervals$done <- TRUE
+
+  return(GeoLift)
 }
 
 

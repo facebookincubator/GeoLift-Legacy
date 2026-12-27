@@ -280,6 +280,11 @@ Lift.plot <- function(GeoLift,
                       notes = "",
                       post_treatment_periods = 0,
                       ...) {
+  if (!is.null(GeoLift$daily_intervals) && !isTRUE(GeoLift$daily_intervals$done)) {
+    message("Working out the interval of each test period for the plot. DailyIntervals() keeps them for the next one.")
+    GeoLift <- DailyIntervals(GeoLift)
+  }
+
   treatment_obs <- as.data.frame(
     colMeans(
       matrix(
@@ -424,6 +429,11 @@ absolute_value.plot <- function(GeoLift,
                                 ROPE = FALSE,
                                 post_treatment_periods = 0,
                                 ...) {
+  if (!is.null(GeoLift$daily_intervals) && !isTRUE(GeoLift$daily_intervals$done)) {
+    message("Working out the interval of each test period for the plot. DailyIntervals() keeps them for the next one.")
+    GeoLift <- DailyIntervals(GeoLift)
+  }
+
   df <- GeoLift$summary$att
   df <- df[, c("Time", "Estimate", "lower_bound", "upper_bound")]
 
@@ -732,7 +742,8 @@ plot.GeoLiftMarketSelection <- function(x,
     treatment_end_time = max_time,
     model = x$parameters$model,
     fixed_effects = x$parameters$fixed_effects,
-    stat_test = stat_test
+    stat_test = stat_test,
+    daily_intervals = TRUE
   ))
 
   if (print_summary) {
@@ -912,7 +923,8 @@ plot.MultiCellMarketSelection <- function(x,
       treatment_end_time = max_time,
       model = x$Models[[cell]]$parameters$model,
       fixed_effects = x$Models[[cell]]$parameters$fixed_effects,
-      stat_test = stat_test
+      stat_test = stat_test,
+      daily_intervals = TRUE
     ))
 
     plots <- append(plots, list(lifted))

@@ -828,7 +828,8 @@ GeoLiftPowerFinder <- function(data,
           treatment_start_time = max_time - tp + 1,
           treatment_end_time = max_time,
           model = model,
-          fixed_effects = fixed_effects
+          fixed_effects = fixed_effects,
+          daily_intervals = TRUE
         ))
       }
       suppressMessages(gridExtra::grid.arrange(

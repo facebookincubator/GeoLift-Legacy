@@ -55,7 +55,8 @@ GeoTest <- GeoLift(
   locations = c("chicago", "portland"),
   treatment_start_time = post_period_start,
   treatment_end_time = post_period_ends,
-  ConfidenceIntervals = TRUE
+  ConfidenceIntervals = TRUE,
+  daily_intervals = TRUE # we look at the interval of a single day below
 )
 GeoTest
 ```
