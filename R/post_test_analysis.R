@@ -764,6 +764,123 @@ print.summary.GeoLift <- function(x, ...) {
 }
 
 
+#' P-values of many null values of the effect
+#'
+#' Gives the same p-values as one call of `augsynth:::compute_permute_pval()` per null value, but
+#' much faster. Each of those calls refits the synthetic control from scratch, although only the
+#' treated series changes from one null value to the next. Here the solver is set up once, looks
+#' for the weights alone, and starts from the solution for the previous null value.
+#'
+#' @param augsynth Augsynth object.
+#' @param wide_data Its data with the test periods moved to `X`, as `compute_permute_pval()`
+#' needs it.
+#' @param post_length Number of test periods.
+#' @param conformal_type Type of conformal inference used, "iid" or "block".
+#' @param ns Number of resamples for "iid" permutations.
+#' @param stat_func Function to compute the test statistic.
+#' @param max_iter Iterations the solver gets for a null value. If it isn't done by then, that
+#' value is refitted from scratch.
+#'
+#' @return A function that takes null values and returns their p-values. Models with covariates or
+#' an outcome model, and data with far more locations than periods, are still refitted one by one.
+#'
+#' @noRd
+null_pvalue_function <- function(augsynth, wide_data, post_length, conformal_type, ns, stat_func,
+                                 max_iter = 4000L) {
+  one_by_one <- function(nulls) {
+    sapply(nulls, function(null) {
+      augsynth:::compute_permute_pval(
+        wide_data = wide_data,
+        ascm = augsynth,
+        h0 = null,
+        post_length = post_length,
+        type = conformal_type,
+        q = 1,
+        ns = ns,
+        stat_func = stat_func
+      )
+    })
+  }
+
+  is_control <- wide_data$trt == 0
+  controls <- sum(is_control)
+  periods <- ncol(wide_data$X)
+  if (augsynth$progfunc != "none" || !augsynth$scm || !is.null(wide_data$Z) ||
+    length(augsynth$extra_args) > 0 || controls > 3 * periods) {
+    return(one_by_one)
+  }
+
+  # A null value only moves the test periods of the treated series
+  control_data <- t(wide_data$X[is_control, , drop = FALSE])
+  treated <- colMeans(wide_data$X[!is_control, , drop = FALSE])
+  test_periods <- as.numeric(seq_len(periods) > periods - post_length)
+  if (augsynth$fixedeff) {
+    control_data <- sweep(control_data, 2, colMeans(control_data))
+    treated <- treated - mean(treated)
+    test_periods <- test_periods - mean(test_periods)
+  }
+
+  # Least squares for the weights: between 0 and 1, and adding up to 1. Subtracting the average
+  # control from both sides changes nothing in the solution, and helps the solver.
+  average <- rowMeans(control_data)
+  centered <- control_data - average
+  treated_product <- c(crossprod(centered, treated - average))
+  test_product <- c(crossprod(centered, test_periods))
+  model <- osqp::osqp(
+    P = Matrix::Matrix(crossprod(centered), sparse = TRUE),
+    q = -treated_product,
+    A = rbind(Matrix::Matrix(1, 1, controls, sparse = TRUE), Matrix::Diagonal(controls)),
+    l = c(1, numeric(controls)),
+    u = rep(1, controls + 1),
+    pars = osqp::osqpSettings(
+      verbose = FALSE, eps_rel = 1e-10, eps_abs = 1e-10, max_iter = max_iter, polishing = TRUE
+    )
+  )
+  update_model <- model@Update
+  solve_model <- model@Solve
+
+  # The gaps between the treated series and its synthetic control under a null value
+  get_resids <- function(null) {
+    update_model(q = null * test_product - treated_product)
+    solution <- solve_model()
+    if (solution$info$status == "solved") {
+      return(treated - null * test_periods - c(control_data %*% solution$x))
+    }
+    # Rare: too hard for the solver in this form, so refit this value from scratch
+    augsynth:::compute_permute_test_stats(
+      wide_data = wide_data,
+      ascm = augsynth,
+      h0 = null,
+      post_length = post_length,
+      type = "block",
+      q = 1,
+      ns = ns,
+      stat_func = stat_func
+    )$resids
+  }
+
+  get_pvalue <- function(resids) {
+    is_test <- (periods - post_length + 1):periods
+    if (conformal_type == "iid") {
+      stats <- sapply(1:ns, function(x) stat_func(sample(resids)[is_test]))
+    } else {
+      # Every block of post_length periods in a row, with the last period next to the first
+      circle <- c(resids, resids)
+      stats <- sapply(1:periods, function(j) stat_func(circle[j:(j + post_length - 1)]))
+    }
+    mean(stat_func(resids[is_test]) <= stats)
+  }
+
+  function(nulls) {
+    resids <- vector("list", length(nulls))
+    for (i in order(nulls)) {
+      resids[[i]] <- get_resids(nulls[i])
+    }
+    sapply(resids, get_pvalue)
+  }
+}
+
+
 #' GeoLift Confidence Intervals
 #'
 #' @description
@@ -829,23 +946,14 @@ ConfIntervals <- function(augsynth,
     new_wide_data$y <- matrix(1, nrow = n, ncol = 1)
 
     # P-value of the null hypothesis that the ATT equals each value
-    null_pvalues <- function(nulls) {
-      sapply(
-        nulls,
-        function(null) {
-          augsynth:::compute_permute_pval(
-            wide_data = new_wide_data,
-            ascm = augsynth,
-            h0 = null,
-            post_length = post_length,
-            type = conformal_type,
-            q = 1,
-            ns = ns,
-            stat_func = stat_func
-          )
-        }
-      )
-    }
+    null_pvalues <- null_pvalue_function(
+      augsynth = augsynth,
+      wide_data = new_wide_data,
+      post_length = post_length,
+      conformal_type = conformal_type,
+      ns = ns,
+      stat_func = stat_func
+    )
 
     # Create grid with zero
     grid <- seq(mean(post_att) - 6 * post_sd, mean(post_att) + 6 * post_sd, length.out = grid_size)
