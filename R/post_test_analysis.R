@@ -347,7 +347,7 @@ GeoLift <- function(Y_id = "Y",
       lift <- (sum(augsyn$data$y[loc_id, ]) - sum(pred_conversions)) /
         abs(sum(pred_conversions))
     } else if (length(locations) > 1) {
-      lift <- (sum(colMeans(augsyn$data$y[loc_id, ])) -
+      lift <- (sum(colMeans(augsyn$data$y[loc_id, , drop = FALSE])) -
         sum(pred_conversions)) /
         abs(sum(pred_conversions))
     }
@@ -419,7 +419,7 @@ GeoLift <- function(Y_id = "Y",
 #' @noRd
 conformal_summary <- function(augsynth, alpha, stat_func, type, ns, daily_intervals) {
   if (daily_intervals) {
-    return(summary(augsynth, alpha = alpha, stat_func = stat_func, type = type, ns = ns))
+    return(augsynth_summary(augsynth, alpha = alpha, stat_func = stat_func, type = type, ns = ns))
   }
 
   # The p-value of no effect in any test period, as in augsynth:::conformal_inf()
@@ -437,7 +437,7 @@ conformal_summary <- function(augsynth, alpha, stat_func, type, ns, daily_interv
     stat_func = stat_func
   )
 
-  summ <- summary(augsynth, inf_type = "none")
+  summ <- augsynth_summary(augsynth, inf_type = "none")
   summ$att <- data.frame(
     Time = summ$att$Time,
     Estimate = summ$att$Estimate,
@@ -453,6 +453,65 @@ conformal_summary <- function(augsynth, alpha, stat_func, type, ns, daily_interv
   summ$alpha <- alpha
 
   return(summ)
+}
+
+
+#' Summary of an augsynth model with one or more test locations
+#'
+#' In some versions of `augsynth`, `summary()` stops with an error if there is more than one test
+#' location, because its `treated_table()` takes the outcomes of all of them where it needs their
+#' average. This runs the same `summary.augsynth()` with a `treated_table()` that averages them.
+#' `augsynth` itself isn't changed, and its own function is used if it works.
+#'
+#' @param augsynth Augsynth object.
+#' @param ... Arguments passed to `summary.augsynth()`.
+#'
+#' @return A `summary.augsynth` object.
+#'
+#' @noRd
+augsynth_summary <- function(augsynth, ...) {
+  namespace <- asNamespace("augsynth")
+  works <- !exists("treated_table", envir = namespace, inherits = FALSE) ||
+    !inherits(try(namespace$treated_table(augsynth), silent = TRUE), "try-error")
+  if (works) {
+    return(summary(augsynth, ...))
+  }
+
+  summary_augsynth <- namespace$summary.augsynth
+  environment(summary_augsynth) <- list2env(
+    list(treated_table = average_treated_table),
+    parent = namespace
+  )
+  return(summary_augsynth(augsynth, ...))
+}
+
+
+#' Outcomes of the test locations and their synthetic control in each period
+#'
+#' The table that `augsynth:::treated_table()` gives, with the average of all test locations.
+#'
+#' @param augsynth Augsynth object.
+#'
+#' @return A tibble with one row per period.
+#'
+#' @noRd
+average_treated_table <- function(augsynth) {
+  outcomes <- cbind(augsynth$data$X, augsynth$data$y)
+  treated <- augsynth$data$trt == 1
+  before <- seq_len(ncol(outcomes)) <= ncol(augsynth$data$X)
+  observed <- colMeans(outcomes[treated, , drop = FALSE])
+  synthetic <- as.numeric(predict(augsynth))
+  att <- as.numeric(observed) - synthetic
+
+  return(tibble::tibble(
+    time = as.numeric(colnames(outcomes)),
+    tx = as.numeric(!before),
+    Yobs = as.numeric(observed),
+    Yhat = synthetic,
+    raw_average = as.numeric(colMeans(outcomes[!treated, , drop = FALSE])),
+    ATT = att,
+    rstat = att / sqrt(mean(att[before]^2))
+  ))
 }
 
 
@@ -920,7 +979,7 @@ ConfIntervals <- function(augsynth,
   ci <- c(NA, NA)
 
   if (method == "jackknife+") {
-    sum_aux <- summary(augsynth,
+    sum_aux <- augsynth_summary(augsynth,
       alpha = alpha,
       inf_type = "jackknife+"
     )
@@ -985,7 +1044,7 @@ ConfIntervals <- function(augsynth,
 
     # Change to resampling if no CI is found via conformal
     if (ci[1] == Inf || ci[2] == -Inf) {
-      sum_aux <- summary(augsynth,
+      sum_aux <- augsynth_summary(augsynth,
         alpha = alpha,
         inf_type = "jackknife+"
       )
