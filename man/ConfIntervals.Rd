@@ -38,7 +38,7 @@ aggregate ATT Confidence Intervals.
 test for Conformal Inference.}
 
 \item{conformal_type}{Type of conformal inference used. Can be either "iid" for Independent and identically
-distributed or "block" for moving block permutations. Set to "iid" by default.}
+distributed or "block" for moving block permutations. Set to "block" by default.}
 
 \item{ns}{Number of resamples for "iid" permutations if \verb{conformal_type = "iid}. Set to 1000 by default.}
 }

@@ -33,7 +33,7 @@ GeoLiftMarketSelection(
   parallel = TRUE,
   parallel_setup = "sequential",
   side_of_test = "two_sided",
-  conformal_type = "iid",
+  conformal_type = "block",
   ns = 1000
 )
 
@@ -148,14 +148,14 @@ Set to "sequential" by default.}
 \item{side_of_test}{A string indicating whether confidence will be determined
 using a one sided or a two sided test.
 \itemize{
-\item{"two_sided":}{ The test statistic is the sum of all treatment effects, i.e. sum(abs(x)). Defualt.}
+\item{"two_sided":}{ The test statistic is the sum of all treatment effects, i.e. abs(sum(x)). Defualt.}
 \item{"one_sided":}{ One-sided test against positive or negaative effects i.e.
 If the effect being applied is negative, then defaults to -sum(x). H0: ES >= 0; HA: ES < 0.
 If the effect being applied is positive, then defaults to sum(x). H0: ES <= 0; HA: ES > 0.}
 }}
 
 \item{conformal_type}{Type of conformal inference used. Can be either "iid" for Independent and identically
-distributed or "block" for moving block permutations. Set to "iid" by default.}
+distributed or "block" for moving block permutations. Set to "block" by default.}
 
 \item{ns}{Number of resamples for "iid" permutations if \verb{conformal_type = "iid}. Set to 1000 by default.}
 

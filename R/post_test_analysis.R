@@ -153,15 +153,20 @@ ASCMExecution <- function(
 #' test for Conformal Inference. Set to 250 by default.
 #' @param stat_test A string indicating the test statistic.
 #' \itemize{
-#'          \item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. sum(abs(x)). Default.}
+#'          \item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. abs(sum(x)). Default.}
 #'          \item{"Negative":}{ One-sided test against positive effects i.e. -sum(x).
 #'          Recommended for Negative Lift tests.}
 #'          \item{"Positive":}{ One-sided test against negative effects i.e. sum(x).
 #'          Recommended for Positive Lift tests.}
 #' }
 #' @param conformal_type Type of conformal inference used. Can be either "iid" for Independent and identically
-#' distributed or "block" for moving block permutations. Set to "iid" by default.
+#' distributed or "block" for moving block permutations. Set to "block" by default.
 #' @param ns Number of resamples for "iid" permutations if `conformal_type = "iid`. Set to 1000 by default.
+#' @param daily_intervals A logic flag indicating whether to also work out the interval and the
+#' p-value of each test period. They take most of the computing time, and only the plots and the
+#' daily table in \code{summary()} use them: the lift, its p-value and its confidence interval
+#' don't. FALSE by default. Plots then work them out when they are drawn, and
+#' \code{DailyIntervals()} adds them to a GeoLift object.
 #'
 #' @return
 #' GeoLift object that contains:
@@ -201,8 +206,9 @@ GeoLift <- function(Y_id = "Y",
                     method = "conformal",
                     grid_size = 250,
                     stat_test = "Total",
-                    conformal_type = "iid",
-                    ns = 1000) {
+                    conformal_type = "block",
+                    ns = 1000,
+                    daily_intervals = FALSE) {
   # Optimizing model based on Scaled L2 Score
   if (model == "best") {
     ascm_imbalances <- list()
@@ -284,11 +290,18 @@ GeoLift <- function(Y_id = "Y",
     alternative_hypothesis = alternative_hypothesis
   )
 
-  sum_augsyn <- summary(augsyn,
+  caution_short_block_test(
+    periods = ncol(augsyn$data$X) + ncol(augsyn$data$y),
+    alpha = alpha,
+    conformal_type = conformal_type
+  )
+
+  sum_augsyn <- conformal_summary(augsyn,
     alpha = alpha,
     stat_func = stat_func,
     type = conformal_type,
-    ns = ns
+    ns = ns,
+    daily_intervals = daily_intervals
   )
 
   # Confidence Intervals
@@ -371,12 +384,111 @@ GeoLift <- function(Y_id = "Y",
       location = dimnames(augsyn$weights)[[1]],
       weight = unname(augsyn$weights[, 1])
     ),
-    "stat_test" = stat_test
+    "stat_test" = stat_test,
+    "daily_intervals" = list(
+      done = daily_intervals,
+      alpha = alpha,
+      stat_func = stat_func,
+      type = conformal_type,
+      ns = ns
+    )
   )
 
   class(res) <- c("GeoLift", class(res))
 
   return(res)
+}
+
+
+#' Summary of an augsynth model with or without the interval of each test period
+#'
+#' `summary.augsynth()` refits the model for every value on a grid, once per test period, to get
+#' the interval of each period. Without them, only the p-value of the whole test is left, which
+#' takes a single refit.
+#'
+#' @param augsynth Augsynth object.
+#' @param alpha Significance level.
+#' @param stat_func Function to compute the test statistic.
+#' @param type Type of conformal inference used, "iid" or "block".
+#' @param ns Number of resamples for "iid" permutations.
+#' @param daily_intervals Whether to work out the interval of each test period.
+#'
+#' @return A `summary.augsynth` object. Without the daily intervals, `lower_bound`, `upper_bound`
+#' and `p_val` are NA in `att`. Everything else is the same.
+#'
+#' @noRd
+conformal_summary <- function(augsynth, alpha, stat_func, type, ns, daily_intervals) {
+  if (daily_intervals) {
+    return(summary(augsynth, alpha = alpha, stat_func = stat_func, type = type, ns = ns))
+  }
+
+  # The p-value of no effect in any test period, as in augsynth:::conformal_inf()
+  wide_data <- augsynth$data
+  wide_data$X <- cbind(wide_data$X, wide_data$y)
+  wide_data$y <- matrix(1, nrow = nrow(wide_data$X), ncol = 1)
+  p_val <- augsynth:::compute_permute_pval(
+    wide_data = wide_data,
+    ascm = augsynth,
+    h0 = 0,
+    post_length = ncol(augsynth$data$y),
+    type = type,
+    q = 1,
+    ns = ns,
+    stat_func = stat_func
+  )
+
+  summ <- summary(augsynth, inf_type = "none")
+  summ$att <- data.frame(
+    Time = summ$att$Time,
+    Estimate = summ$att$Estimate,
+    lower_bound = NA_real_,
+    upper_bound = NA_real_,
+    p_val = NA_real_
+  )
+  rownames(summ$att) <- summ$att$Time
+  summ$average_att$p_val <- p_val
+  summ$average_att$lower_bound <- NA_real_
+  summ$average_att$upper_bound <- NA_real_
+  summ$inf_type <- "conformal"
+  summ$alpha <- alpha
+
+  return(summ)
+}
+
+
+#' Work out the interval of each test period
+#'
+#' @description
+#' `r lifecycle::badge("experimental")`
+#'
+#' Adds the conformal interval and the p-value of each test period to a GeoLift object.
+#' `GeoLift()` leaves them out by default, because they take most of the computing time.
+#' The plots call this function when they need the intervals. If you draw more than one plot of the
+#' same test, save the result first: `GeoTest <- DailyIntervals(GeoTest)`.
+#'
+#' @param GeoLift GeoLift object.
+#'
+#' @return
+#' The same GeoLift object, with `lower_bound`, `upper_bound` and `p_val` of each test period in
+#' `summary$att`. If they are there already, nothing changes.
+#'
+#' @export
+DailyIntervals <- function(GeoLift) {
+  settings <- GeoLift$daily_intervals
+  if (is.null(settings) || isTRUE(settings$done)) {
+    return(GeoLift)
+  }
+
+  GeoLift$summary$att <- conformal_summary(GeoLift$results,
+    alpha = settings$alpha,
+    stat_func = settings$stat_func,
+    type = settings$type,
+    ns = settings$ns,
+    daily_intervals = TRUE
+  )$att
+  GeoLift$daily_intervals$done <- TRUE
+
+  return(GeoLift)
 }
 
 
@@ -464,7 +576,7 @@ cumulative_lift <- function(data,
                             method = "conformal", 
                             grid_size = 250, 
                             stat_test = "Total", 
-                            conformal_type = "iid", 
+                            conformal_type = "block", 
                             ns = 1000 ) {
   max_test_period <- treatment_start_time + 1
   cumulative_list <- list()
@@ -652,6 +764,123 @@ print.summary.GeoLift <- function(x, ...) {
 }
 
 
+#' P-values of many null values of the effect
+#'
+#' Gives the same p-values as one call of `augsynth:::compute_permute_pval()` per null value, but
+#' much faster. Each of those calls refits the synthetic control from scratch, although only the
+#' treated series changes from one null value to the next. Here the solver is set up once, looks
+#' for the weights alone, and starts from the solution for the previous null value.
+#'
+#' @param augsynth Augsynth object.
+#' @param wide_data Its data with the test periods moved to `X`, as `compute_permute_pval()`
+#' needs it.
+#' @param post_length Number of test periods.
+#' @param conformal_type Type of conformal inference used, "iid" or "block".
+#' @param ns Number of resamples for "iid" permutations.
+#' @param stat_func Function to compute the test statistic.
+#' @param max_iter Iterations the solver gets for a null value. If it isn't done by then, that
+#' value is refitted from scratch.
+#'
+#' @return A function that takes null values and returns their p-values. Models with covariates or
+#' an outcome model, and data with far more locations than periods, are still refitted one by one.
+#'
+#' @noRd
+null_pvalue_function <- function(augsynth, wide_data, post_length, conformal_type, ns, stat_func,
+                                 max_iter = 4000L) {
+  one_by_one <- function(nulls) {
+    sapply(nulls, function(null) {
+      augsynth:::compute_permute_pval(
+        wide_data = wide_data,
+        ascm = augsynth,
+        h0 = null,
+        post_length = post_length,
+        type = conformal_type,
+        q = 1,
+        ns = ns,
+        stat_func = stat_func
+      )
+    })
+  }
+
+  is_control <- wide_data$trt == 0
+  controls <- sum(is_control)
+  periods <- ncol(wide_data$X)
+  if (augsynth$progfunc != "none" || !augsynth$scm || !is.null(wide_data$Z) ||
+    length(augsynth$extra_args) > 0 || controls > 3 * periods) {
+    return(one_by_one)
+  }
+
+  # A null value only moves the test periods of the treated series
+  control_data <- t(wide_data$X[is_control, , drop = FALSE])
+  treated <- colMeans(wide_data$X[!is_control, , drop = FALSE])
+  test_periods <- as.numeric(seq_len(periods) > periods - post_length)
+  if (augsynth$fixedeff) {
+    control_data <- sweep(control_data, 2, colMeans(control_data))
+    treated <- treated - mean(treated)
+    test_periods <- test_periods - mean(test_periods)
+  }
+
+  # Least squares for the weights: between 0 and 1, and adding up to 1. Subtracting the average
+  # control from both sides changes nothing in the solution, and helps the solver.
+  average <- rowMeans(control_data)
+  centered <- control_data - average
+  treated_product <- c(crossprod(centered, treated - average))
+  test_product <- c(crossprod(centered, test_periods))
+  model <- osqp::osqp(
+    P = Matrix::Matrix(crossprod(centered), sparse = TRUE),
+    q = -treated_product,
+    A = rbind(Matrix::Matrix(1, 1, controls, sparse = TRUE), Matrix::Diagonal(controls)),
+    l = c(1, numeric(controls)),
+    u = rep(1, controls + 1),
+    pars = osqp::osqpSettings(
+      verbose = FALSE, eps_rel = 1e-10, eps_abs = 1e-10, max_iter = max_iter, polishing = TRUE
+    )
+  )
+  update_model <- model@Update
+  solve_model <- model@Solve
+
+  # The gaps between the treated series and its synthetic control under a null value
+  get_resids <- function(null) {
+    update_model(q = null * test_product - treated_product)
+    solution <- solve_model()
+    if (solution$info$status == "solved") {
+      return(treated - null * test_periods - c(control_data %*% solution$x))
+    }
+    # Rare: too hard for the solver in this form, so refit this value from scratch
+    augsynth:::compute_permute_test_stats(
+      wide_data = wide_data,
+      ascm = augsynth,
+      h0 = null,
+      post_length = post_length,
+      type = "block",
+      q = 1,
+      ns = ns,
+      stat_func = stat_func
+    )$resids
+  }
+
+  get_pvalue <- function(resids) {
+    is_test <- (periods - post_length + 1):periods
+    if (conformal_type == "iid") {
+      stats <- sapply(1:ns, function(x) stat_func(sample(resids)[is_test]))
+    } else {
+      # Every block of post_length periods in a row, with the last period next to the first
+      circle <- c(resids, resids)
+      stats <- sapply(1:periods, function(j) stat_func(circle[j:(j + post_length - 1)]))
+    }
+    mean(stat_func(resids[is_test]) <= stats)
+  }
+
+  function(nulls) {
+    resids <- vector("list", length(nulls))
+    for (i in order(nulls)) {
+      resids[[i]] <- get_resids(nulls[i])
+    }
+    sapply(resids, get_pvalue)
+  }
+}
+
+
 #' GeoLift Confidence Intervals
 #'
 #' @description
@@ -673,7 +902,7 @@ print.summary.GeoLift <- function(x, ...) {
 #' @param grid_size Number of grid points to use when inverting the hypothesis
 #' test for Conformal Inference.
 #' @param conformal_type Type of conformal inference used. Can be either "iid" for Independent and identically
-#' distributed or "block" for moving block permutations. Set to "iid" by default.
+#' distributed or "block" for moving block permutations. Set to "block" by default.
 #' @param ns Number of resamples for "iid" permutations if `conformal_type = "iid`. Set to 1000 by default.
 #'
 #' @return List the Confidence Interval for the specified alpha.
@@ -716,30 +945,42 @@ ConfIntervals <- function(augsynth,
     new_wide_data$X <- cbind(wide_data$X, wide_data$y)
     new_wide_data$y <- matrix(1, nrow = n, ncol = 1)
 
-    # Create grid with zero
-    grid <- seq(mean(post_att) - 6 * post_sd, mean(post_att) + 6 * post_sd, length.out = grid_size)
-    grid <- c(0, grid) # Adding 0 to the grid for null troubleshooting
-
-    # Calculate p-values for the grid
-    pvalues <- sapply(
-      grid,
-      function(null) {
-        augsynth:::compute_permute_pval(
-          wide_data = new_wide_data,
-          ascm = augsynth,
-          h0 = null,
-          post_length = post_length,
-          type = conformal_type,
-          q = 1,
-          ns = ns,
-          stat_func = stat_func
-        )
-      }
+    # P-value of the null hypothesis that the ATT equals each value
+    null_pvalues <- null_pvalue_function(
+      augsynth = augsynth,
+      wide_data = new_wide_data,
+      post_length = post_length,
+      conformal_type = conformal_type,
+      ns = ns,
+      stat_func = stat_func
     )
 
+    # Create grid with zero
+    grid <- seq(mean(post_att) - 6 * post_sd, mean(post_att) + 6 * post_sd, length.out = grid_size)
+    grid_step <- grid[2] - grid[1]
+    grid <- c(0, grid) # Adding 0 to the grid for null troubleshooting
+    pvalues <- null_pvalues(grid)
+    accepted <- grid[pvalues >= alpha]
+
+    # The grid's step grows with the effect, so a narrow interval can fall between
+    # two of its values. In that case look closely around the least rejected one.
+    if (length(accepted) == 0) {
+      center <- grid[which.max(pvalues)]
+      nulls <- seq(center - grid_step, center + grid_step, length.out = 41)
+      accepted <- nulls[null_pvalues(nulls) >= alpha]
+      grid_step <- grid_step / 20
+    }
+
+    # The interval ends up to one step outside the accepted values: refine both ends
+    if (length(accepted) > 0) {
+      offsets <- grid_step * (1:20) / 20
+      nulls <- c(min(accepted) - offsets, max(accepted) + offsets)
+      accepted <- c(accepted, nulls[null_pvalues(nulls) >= alpha])
+    }
+
     ci <- c(
-      suppressWarnings(min(grid[pvalues >= alpha])),
-      suppressWarnings(max(grid[pvalues >= alpha]))
+      suppressWarnings(min(accepted)),
+      suppressWarnings(max(accepted))
     )
 
     # Change to resampling if no CI is found via conformal

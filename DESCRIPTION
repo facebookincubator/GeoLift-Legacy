@@ -1,6 +1,6 @@
 Package: GeoLift
 Title: Synthetic Control Method to Calculate Lift at a Geo Level
-Version: 2.7.5
+Version: 2.7.6
 Authors@R: c(
     person(given = "Arturo",
            family = "Esquerra",
@@ -48,6 +48,8 @@ Imports:
     knitr,
     lifecycle,
     MarketMatching,
+    Matrix,
+    osqp (>= 1.0.0),
     panelView,
     progress,
     rlang,

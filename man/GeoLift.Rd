@@ -26,8 +26,9 @@ GeoLift(
   method = "conformal",
   grid_size = 250,
   stat_test = "Total",
-  conformal_type = "iid",
-  ns = 1000
+  conformal_type = "block",
+  ns = 1000,
+  daily_intervals = FALSE
 )
 
 \method{print}{GeoLift}(x, ...)
@@ -102,7 +103,7 @@ test for Conformal Inference. Set to 250 by default.}
 
 \item{stat_test}{A string indicating the test statistic.
 \itemize{
-\item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. sum(abs(x)). Default.}
+\item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. abs(sum(x)). Default.}
 \item{"Negative":}{ One-sided test against positive effects i.e. -sum(x).
 Recommended for Negative Lift tests.}
 \item{"Positive":}{ One-sided test against negative effects i.e. sum(x).
@@ -110,9 +111,15 @@ Recommended for Positive Lift tests.}
 }}
 
 \item{conformal_type}{Type of conformal inference used. Can be either "iid" for Independent and identically
-distributed or "block" for moving block permutations. Set to "iid" by default.}
+distributed or "block" for moving block permutations. Set to "block" by default.}
 
 \item{ns}{Number of resamples for "iid" permutations if \verb{conformal_type = "iid}. Set to 1000 by default.}
+
+\item{daily_intervals}{A logic flag indicating whether to also work out the interval and the
+p-value of each test period. They take most of the computing time, and only the plots and the
+daily table in \code{summary()} use them: the lift, its p-value and its confidence interval
+don't. FALSE by default. Plots then work them out when they are drawn, and
+\code{DailyIntervals()} adds them to a GeoLift object.}
 
 \item{x}{\code{GeoLift()}.}
 

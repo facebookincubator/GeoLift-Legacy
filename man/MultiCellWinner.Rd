@@ -45,7 +45,7 @@ aggregate ATT Confidence Intervals.
 
 \item{stat_test}{A string indicating the test statistic.
 \itemize{
-\item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. sum(abs(x)). Default.}
+\item{"Total":}{ The test statistic is the sum of all treatment effects, i.e. abs(sum(x)). Default.}
 \item{"Negative":}{ One-sided test against positive effects i.e. -sum(x).
 Recommended for Negative Lift tests.}
 \item{"Positive":}{ One-sided test against negative effects i.e. sum(x).
